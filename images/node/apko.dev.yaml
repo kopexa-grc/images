@@ -1,0 +1,25 @@
+# node:*-dev — build-stage variant: runtime plus shell and corepack, which
+# provides the pnpm/yarn version pinned in package.json ("packageManager").
+# Never deploy this variant.
+#
+# npm is not included: Wolfi's npm bundles a node-tar with known high-severity
+# vulnerabilities and does not pass the vulnerability gate.
+contents:
+  packages:
+    - busybox
+    - corepack
+
+# Build stages typically need to write anywhere.
+accounts:
+  run-as: "0"
+
+entrypoint:
+  command: /bin/sh -l
+
+environment:
+  # Do not wait for a confirmation nobody can give in a build.
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+
+annotations:
+  org.opencontainers.image.title: node-dev
+  org.opencontainers.image.description: Build-stage variant of node {{version}} with shell and corepack (pnpm, yarn)

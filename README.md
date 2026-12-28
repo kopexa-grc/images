@@ -22,6 +22,8 @@ can pin `8.4.27` or `1.27.3` — not just `latest`.
 | `ghcr.io/kopexa-grc/php-apache` | `8.4-dev`, `8.4.x-dev`, `latest-dev` | Build stage: + shell, composer, git, Node.js 24 |
 | `ghcr.io/kopexa-grc/go` | `1.27`, `1.27.x`, `1`, `latest`, `1.26`, `1.26.x` | Go toolchain for build stages (follows Go's release policy) |
 | `ghcr.io/kopexa-grc/go` | `1.27-fips`, `1.27.x-fips`, `latest-fips`, `1.26-fips`, … | Same, building against the **CMVP-validated Go Cryptographic Module** with FIPS 140-3 mode on by default |
+| `ghcr.io/kopexa-grc/node` | `26`, `26.x`, `26.x.y`, `latest` | Node.js 26 LTS runtime: no shell, no package manager, uid 65532 |
+| `ghcr.io/kopexa-grc/node` | `26-dev`, `26.x-dev`, `26.x.y-dev`, `latest-dev` | Build stage: + shell and corepack (pnpm, yarn); no npm |
 | `ghcr.io/kopexa-grc/static` | `latest` | Runtime for static binaries: no shell, no libc, no package manager |
 | `ghcr.io/kopexa-grc/restic` | `0.19`, `0.19.x`, `latest` | restic backup client (+ busybox for job scripting) |
 | `ghcr.io/kopexa-grc/valkey` | `9.1`, `9.1.x`, `9`, `latest` | Valkey (Redis-compatible) for caches and sessions, with `valkey-cli` |
@@ -78,6 +80,40 @@ see [`images/php-apache/apko.yaml`](images/php-apache/apko.yaml)) and loads
 extra vhost snippets from `/etc/kopexa/httpd/conf.d/*.conf`. It works with a
 read-only root filesystem if `/tmp` is writable (e.g. an `emptyDir`).
 
+### Example: Next.js standalone server
+
+Needs `output: "standalone"` in the Next.js config and `packageManager` in
+`package.json`, from which corepack takes the pnpm version.
+
+```dockerfile
+FROM ghcr.io/kopexa-grc/node:26-dev AS build
+WORKDIR /src
+RUN corepack enable
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY . .
+RUN pnpm exec next build
+RUN cp -r .next/static .next/standalone/.next/static && cp -r public .next/standalone/public
+
+FROM ghcr.io/kopexa-grc/node:26
+ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
+COPY --from=build /src/.next/standalone /app
+EXPOSE 3000
+HEALTHCHECK CMD ["node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+CMD ["server.js"]
+```
+
+The entrypoint of `node` is Node.js itself and there is no shell, so `CMD`,
+`ENTRYPOINT` and `HEALTHCHECK` need the exec form (`["…"]`) and variables
+belong in `ENV`. The images use glibc: native modules installed on Alpine
+(musl) have to be installed again in the `-dev` stage. With a read-only root
+filesystem, mount a writable `/app/.next/cache` if the app uses Next.js image
+optimization or ISR; otherwise it works but logs `EROFS` and caches nothing.
+
+Pin the major (`node:26`). `latest` moves to the next LTS line. Node.js 24 and
+22 are not offered at the moment: their Wolfi packages lack the Node.js
+security releases of 7 December 2026 and do not pass the vulnerability gate.
+
 ## Verifying an image
 
 ```bash
@@ -129,6 +165,10 @@ scripts/build-local.sh php-apache 8.4
 
 ```bash
 scripts/build-local.sh go 1.27
+```
+
+```bash
+scripts/build-local.sh node 26 dev
 ```
 
 ## Security and compliance

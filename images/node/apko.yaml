@@ -1,0 +1,31 @@
+# node: Node.js {{version}} runtime, non-root, no shell, no package manager.
+#
+#   FROM ghcr.io/kopexa-grc/node:26
+#   COPY --from=build /out /app
+#   CMD ["server.js"]
+#
+# The entrypoint is node itself, so it is PID 1 and receives SIGTERM. There is
+# no shell: use the exec form (["node", "..."]) for CMD, ENTRYPOINT and
+# HEALTHCHECK, and set variables with ENV.
+#
+# NODE_ENV is deliberately not set here: the dev variant inherits this
+# environment, and NODE_ENV=production makes package managers skip the
+# devDependencies a build needs. Set it in the runtime stage.
+contents:
+  packages:
+    - nodejs-{{version}}
+
+entrypoint:
+  command: /usr/bin/node
+work-dir: /app
+
+paths:
+  - path: /app
+    type: directory
+    uid: 0
+    gid: 0
+    permissions: 0o755
+
+annotations:
+  org.opencontainers.image.title: node
+  org.opencontainers.image.description: Hardened Node.js {{version}} runtime, non-root, no shell, built from Wolfi packages with apko

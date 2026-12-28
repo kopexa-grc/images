@@ -1,0 +1,9 @@
+# One entry per Node.js major. Only LTS lines whose Wolfi package passes the
+# vulnerability gate are listed. When adding a line, keep the previous one
+# until its end of life so that consumers can move at their own pace.
+# Not listed (2026-12-28): 24 and 22 - Wolfi still ships the releases from
+# before the Node.js security releases of 2026-12-07 (24.24.0 / 22.24.0).
+versions: ["26"]                   # LTS "Lithium", supported until 2029-04-30
+latest: "26"
+version-package: nodejs-{{version}}
+variants: ["", "dev"]              # "" = runtime (apko.yaml), "dev" = apko.yaml + apko.dev.yaml
