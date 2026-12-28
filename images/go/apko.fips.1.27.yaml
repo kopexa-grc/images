@@ -1,0 +1,6 @@
+# Wolfi's go-1.27 does not ship the frozen module snapshots (go-1.26 does since
+# 1.26.12-r0). Delete this file once it does: the build then fails with
+# "conflicting file: usr/lib/go/lib/fips140/...".
+contents:
+  packages:
+    - kopexa-go-fips140-snapshots

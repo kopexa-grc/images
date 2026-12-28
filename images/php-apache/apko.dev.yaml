@@ -1,5 +1,9 @@
 # php-apache:*-dev — build-stage variant. Same as runtime plus shell and
-# build tooling (composer, git, Node.js 24). Never deploy this variant.
+# build tooling (composer, git, Node.js 26, corepack). Never deploy this variant.
+#
+# npm is not included: Wolfi's npm bundles a node-tar with known high-severity
+# vulnerabilities and does not pass the vulnerability gate. `corepack enable`
+# provides pnpm and yarn, `corepack enable npm` a current npm.
 contents:
   packages:
     - busybox
@@ -7,8 +11,8 @@ contents:
     - git
     - composer
     - php-{{version}}-phar
-    - nodejs-24
-    - npm
+    - nodejs-26
+    - corepack
 
 # Build stages typically need to write anywhere.
 accounts:
@@ -17,6 +21,10 @@ accounts:
 entrypoint:
   command: /bin/sh -l
 
+environment:
+  # Do not wait for a confirmation nobody can give in a build.
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+
 annotations:
   org.opencontainers.image.title: php-apache-dev
-  org.opencontainers.image.description: Build-stage variant of php-apache with shell, composer, git and Node.js 24
+  org.opencontainers.image.description: Build-stage variant of php-apache with shell, composer, git, Node.js 26 and corepack

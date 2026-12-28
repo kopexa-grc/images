@@ -19,7 +19,7 @@ can pin `8.4.27` or `1.27.3` — not just `latest`.
 | Image | Tags | Purpose |
 |---|---|---|
 | `ghcr.io/kopexa-grc/php-apache` | `8.4`, `8.4.x`, `8`, `latest` | Apache httpd 2.4 + mod_php (prefork), port 8080, uid 65532 |
-| `ghcr.io/kopexa-grc/php-apache` | `8.4-dev`, `8.4.x-dev`, `latest-dev` | Build stage: + shell, composer, git, Node.js 24 |
+| `ghcr.io/kopexa-grc/php-apache` | `8.4-dev`, `8.4.x-dev`, `latest-dev` | Build stage: + shell, composer, git, Node.js 26, corepack (pnpm, yarn, npm on demand) |
 | `ghcr.io/kopexa-grc/go` | `1.27`, `1.27.x`, `1`, `latest`, `1.26`, `1.26.x` | Go toolchain for build stages (follows Go's release policy) |
 | `ghcr.io/kopexa-grc/go` | `1.27-fips`, `1.27.x-fips`, `latest-fips`, `1.26-fips`, … | Same, building against the **CMVP-validated Go Cryptographic Module** with FIPS 140-3 mode on by default |
 | `ghcr.io/kopexa-grc/static` | `latest` | Runtime for static binaries: no shell, no libc, no package manager |

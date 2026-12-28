@@ -3,17 +3,24 @@
 source "$(dirname "$0")/../../../scripts/lib-test.sh"
 variant="${3:-}"
 
+# Command output is read into variables before it is searched: `cmd | grep -q`
+# closes the pipe at the first match, cmd then fails with "broken pipe" and
+# pipefail reports that as a failed test.
+modules="$(run --entrypoint /usr/bin/php "$IMG" -m)"
 for ext in apcu bcmath ctype curl dom exif fileinfo gd iconv intl mbstring mysqli \
            openssl pcntl PDO pdo_mysql posix redis SimpleXML sockets sodium xml zip "Zend OPcache"; do
-  run --entrypoint /usr/bin/php "$IMG" -m | grep -qx "$ext" || fail "php extension missing: $ext"
+  grep -qx "$ext" <<<"$modules" || fail "php extension missing: $ext"
 done
 pass "php extensions present"
-run --entrypoint /usr/bin/httpd "$IMG" -t -f /etc/kopexa/httpd/httpd.conf 2>&1 | grep -q "Syntax OK" \
+syntax="$(run --entrypoint /usr/bin/httpd "$IMG" -t -f /etc/kopexa/httpd/httpd.conf 2>&1 || true)"
+grep -q "Syntax OK" <<<"$syntax" \
   && pass "httpd config valid" || fail "httpd -t failed"
 
 if [[ "$variant" == "dev" ]]; then
   run --entrypoint /usr/bin/composer "$IMG" --version >/dev/null && pass "composer works"
   run --entrypoint /usr/bin/node "$IMG" --version >/dev/null && pass "node works"
+  out="$(run --entrypoint /bin/sh "$IMG" -c 'corepack enable && corepack enable npm && cd /tmp && pnpm --version && npm --version' 2>&1)" \
+    && pass "corepack provides pnpm and npm" || { echo "$out"; fail "corepack"; }
   exit 0
 fi
 
@@ -38,8 +45,9 @@ code() { curl -s -o /dev/null -w '%{http_code}' -X "${2:-GET}" "localhost:$port$
 [[ "$(code /.env)" == 403 ]] && pass "dotfiles denied" || fail "dotfile served"
 [[ "$(code / TRACE)" == 405 ]] && pass "TRACE disabled" || fail "TRACE allowed"
 [[ "$(code / PROPFIND)" == 403 ]] && pass "uncommon methods denied" || fail "PROPFIND allowed"
-curl -sI "localhost:$port/" | grep -qi '^server: apache\s*$' && pass "no version in Server header" || fail "Server header leaks version"
-! curl -sI "localhost:$port/" | grep -qi '^x-powered-by' && pass "no X-Powered-By" || fail "X-Powered-By present"
+headers="$(curl -sI "localhost:$port/")"
+grep -qi '^server: apache\s*$' <<<"$headers" && pass "no version in Server header" || fail "Server header leaks version"
+! grep -qi '^x-powered-by' <<<"$headers" && pass "no X-Powered-By" || fail "X-Powered-By present"
 
 # Sessions: files by default, Redis/Valkey when configured (shared between replicas).
 [[ "$(run --entrypoint /usr/bin/php "$IMG" -r 'echo ini_get("session.save_handler"), " ", ini_get("session.save_path");')" == "files /tmp" ]] \
