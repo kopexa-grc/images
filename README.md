@@ -116,6 +116,8 @@ security releases of 7 December 2026 and do not pass the vulnerability gate.
 
 ## Verifying an image
 
+Needs cosign 3 or newer.
+
 ```bash
 cosign verify ghcr.io/kopexa-grc/php-apache:8.4 \
   --certificate-identity-regexp '^https://github.com/kopexa-grc/images/\.github/workflows/build\.yml@refs/heads/main$' \
@@ -128,7 +130,7 @@ gh attestation verify oci://ghcr.io/kopexa-grc/php-apache:8.4 --owner kopexa-grc
 
 ```bash
 cosign download attestation ghcr.io/kopexa-grc/php-apache:8.4 \
-  --predicate-type https://spdx.dev/Document | jq -r '.payload' | base64 -d | jq '.predicate'
+  --predicate-type https://spdx.dev/Document | jq -r '.dsseEnvelope.payload' | base64 -d | jq '.predicate'
 ```
 
 ## How it is built
