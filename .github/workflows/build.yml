@@ -177,11 +177,12 @@ jobs:
         run: |
           refs=()
           while read -r t; do refs+=("$REGISTRY/$IMAGE:$t"); done < .build/tags.txt
-          apko publish .build/config.yaml "${refs[@]}" \
+          # stdout is the digest of the multi-arch index, i.e. what the tags
+          # point to. (--image-refs lists the per-architecture images first.)
+          ref="$(apko publish .build/config.yaml "${refs[@]}" \
             --lockfile .build/config.lock.json \
             -r "$PWD/.build/packages" -k .build/local-melange.rsa.pub \
-            --sbom-path .build/sbom-publish --image-refs .build/image-refs.txt
-          ref="$(head -1 .build/image-refs.txt)"
+            --sbom-path .build/sbom-publish)"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "digest=${ref##*@}" >> "$GITHUB_OUTPUT"
           echo "Published \`$ref\`" >> "$GITHUB_STEP_SUMMARY"
@@ -205,3 +206,27 @@ jobs:
           subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE }}
           subject-digest: ${{ steps.publish.outputs.digest }}
           push-to-registry: true
+
+      - name: Verify what was published (as documented in the README)
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ steps.publish.outputs.digest }}
+        run: |
+          image="$REGISTRY/$IMAGE"
+          identity='^https://github.com/kopexa-grc/images/\.github/workflows/build\.yml@refs/heads/main$'
+          issuer=https://token.actions.githubusercontent.com
+          # The index and every architecture must carry a signature.
+          docker buildx imagetools inspect --raw "$image@$DIGEST" \
+            | jq -er '.manifests[].digest' > .build/digests.txt
+          echo "$DIGEST" >> .build/digests.txt
+          while read -r d; do
+            cosign verify "$image@$d" --certificate-identity-regexp "$identity" \
+              --certificate-oidc-issuer "$issuer" >/dev/null
+          done < .build/digests.txt
+          gh attestation verify "oci://$image@$DIGEST" --owner "$GITHUB_REPOSITORY_OWNER"
+          # Every tag must point to the signed index.
+          while read -r t; do
+            got="$(docker buildx imagetools inspect "$image:$t" --format '{{json .Manifest}}' | jq -er .digest)"
+            [[ "$got" == "$DIGEST" ]] || { echo "::error::$image:$t is $got, signed is $DIGEST"; exit 1; }
+          done < .build/tags.txt
