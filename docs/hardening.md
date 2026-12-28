@@ -68,8 +68,9 @@ known-answer self-tests, `crypto/rand` uses an SP 800-90A DRBG, and
 `crypto/tls` negotiates only approved algorithms
 ([Go documentation](https://go.dev/doc/security/fips140)).
 
-Wolfi's Go packages do not ship the frozen module snapshots, so we add them
-from the official Go source release (`packages/go-fips140-snapshots`). Each
+Wolfi's `go-1.26` package ships the frozen module snapshots. `go-1.27` does
+not, so there we add them from the official Go source release
+(`packages/go-fips140-snapshots`). Each
 snapshot is verified against the release tarball's SHA-256 and against the
 checksums in Go's own `fips140.sum`; CI checks that a test binary reports
 FIPS mode and was built with the certified module version.

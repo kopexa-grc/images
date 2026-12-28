@@ -2,10 +2,8 @@
 # (GOFIPS140=certified, currently v1.0.0, CMVP certificate #5247) and
 # enables FIPS 140-3 mode by default in every binary it builds.
 # See docs/hardening.md for what this does and does not claim.
-contents:
-  packages:
-    - kopexa-go-fips140-snapshots
-
+# The module snapshots come from Wolfi's Go package where it ships them;
+# apko.fips.<version>.yaml adds ours for the versions where it does not.
 environment:
   GOFIPS140: certified
 
