@@ -19,7 +19,14 @@ grep -q "Syntax OK" <<<"$syntax" \
 if [[ "$variant" == "dev" ]]; then
   run --entrypoint /usr/bin/composer "$IMG" --version >/dev/null && pass "composer works"
   run --entrypoint /usr/bin/node "$IMG" --version >/dev/null && pass "node works"
-  out="$(run --entrypoint /bin/sh "$IMG" -c 'corepack enable && corepack enable npm && cd /tmp && pnpm --version && npm --version' 2>&1)" \
+  out="$(run --entrypoint /bin/sh "$IMG" -c '
+    set -e; mkdir /tmp/p && cd /tmp/p
+    npm --version; npx --version
+    echo "{\"name\":\"t\",\"private\":true,\"dependencies\":{\"is-number\":\"7.0.0\"}}" > package.json
+    npm install --package-lock-only --no-audit --no-fund
+    npm ci --no-audit --no-fund
+    node -e "require(\"is-number\")"
+    corepack enable; pnpm --version' 2>&1)" \
     && pass "corepack provides pnpm and npm" || { echo "$out"; fail "corepack"; }
   exit 0
 fi
