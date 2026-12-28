@@ -33,7 +33,7 @@ Checked in CI with [dockle](https://github.com/goodwithtech/dockle) at level
 | 4.3 | Do not install unnecessary packages | ✅ minimal; known exception: `perl` is a hard dependency of Wolfi's `apache2` package |
 | 4.4 | Scan and rebuild images to include security patches | ✅ daily rebuild + grype gate |
 | 4.5 | Enable content trust | ✅ via cosign signatures (Docker Content Trust itself is not used) |
-| 4.6 | Add HEALTHCHECK | ➖ not emitted by apko; `php-apache` exposes `/healthz` for Kubernetes probes |
+| 4.6 | Add HEALTHCHECK | ➖ not emitted by apko; `php-apache` exposes `/healthz` for Kubernetes probes; with `node`, check with `node` itself (exec form) |
 | 4.8 | Remove setuid/setgid permissions | ✅ tested in CI |
 | 4.10 | Do not store secrets in images | ✅ |
 | 4.11 | Install verified packages only | ✅ apk signature verification |
@@ -81,13 +81,13 @@ Policy, running on a validated operating environment, and using only
 approved algorithms in your code and dependencies. `GODEBUG=fips140=only`
 helps find non-approved algorithm use during testing (not for production).
 
-### OpenSSL-based images (`php-apache`) — not available yet
+### OpenSSL-based images (`php-apache`, `node`) — not available yet
 
 The open Wolfi repository has no OpenSSL FIPS provider. Offering a `-fips`
 variant requires building the provider at a CMVP-validated OpenSSL version
 exactly as its Security Policy prescribes and enforcing it as the default
-provider. Until then we make **no FIPS claim** for `php-apache` or images
-built on it.
+provider. Until then we make **no FIPS claim** for `php-apache`, `node` or
+images built on them.
 
 ## DISA STIG — not claimed
 
@@ -106,7 +106,9 @@ guidance", not "STIG compliant".
 - `perl` in `php-apache` (pulled in by `apache2`) — package our own httpd
   without the dependency.
 - Wolfi OS packages can lag behind Chainguard's commercial repository for some
-  fixes (seen with Node.js 22). The grype gate catches this; affected images
-  then move to a maintained major or a self-built package.
+  fixes (seen with Node.js 22 and 24, and with `npm`). The grype gate catches
+  this; affected images then move to a maintained major or a self-built
+  package. `node` therefore starts with the 26 LTS line, and its `-dev`
+  variant has corepack but no `npm`.
 - No `ext-imap` in PHP 8.4 images: it was removed from PHP core and depends on
   the unmaintained c-client library.

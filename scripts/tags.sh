@@ -5,6 +5,7 @@
 #   php-apache 8.4 (php-8.4=8.4.27-r0) -> 8.4.27  8.4  8  latest  8.4.27-20261101
 #   php-apache 8.4 dev                 -> 8.4.27-dev  8.4-dev  8-dev  latest-dev  ...
 #   go 1.26 (not "latest")             -> 1.26.10  1.26  1.26.10-20261101
+#   node 26 (line is a major)          -> 26.15.1  26.15  26  [latest]  26.15.1-20261101
 #   static (no version package)        -> latest  20261101
 #
 #   scripts/tags.sh <image> <version> <variant> <lockfile>
@@ -33,8 +34,11 @@ IFS=. read -r major minor _ <<<"$full"
 
 echo "${full}${suffix}"
 echo "${major}.${minor}${suffix}"
+# A line that is itself a major (node 26) always owns its major tag.
+if [[ "$major" != "0" ]] && { $is_latest || [[ "$version" == "$major" ]]; }; then
+  echo "${major}${suffix}"
+fi
 if $is_latest; then
-  [[ "$major" != "0" ]] && echo "${major}${suffix}"
   [[ -n "$suffix" ]] && echo "latest${suffix}" || echo "latest"
 fi
 echo "${full}-${date}${suffix}"
