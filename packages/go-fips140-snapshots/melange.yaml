@@ -1,7 +1,8 @@
 # Frozen Go Cryptographic Module snapshots (FIPS 140-3), taken unchanged from
-# the official Go source distribution. Wolfi's go-* packages ship
+# the official Go source distribution. Wolfi's go-1.27 package ships
 # lib/fips140/fips140.sum but not the snapshot zips and alias files, so
-# GOFIPS140=certified / v1.0.0 would not work without this package.
+# GOFIPS140=certified / v1.0.0 would not work without this package. Used by
+# images/go/apko.fips.1.27.yaml; go-1.26 ships the files itself.
 #
 # The zips are verified twice: against the tarball's SHA-256 below and
 # against the checksums in fips140.sum (which Go itself also enforces).

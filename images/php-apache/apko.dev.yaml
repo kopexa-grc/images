@@ -1,5 +1,12 @@
 # php-apache:*-dev — build-stage variant. Same as runtime plus shell and
-# build tooling (composer, git, Node.js 24). Never deploy this variant.
+# build tooling (composer, git, Node.js 26, corepack). Never deploy this variant.
+#
+# npm is not included: Wolfi's npm bundles a node-tar with known high-severity
+# vulnerabilities and does not pass the vulnerability gate. The npm and npx
+# commands are corepack's: they download a current npm on first use.
+# That npm (12.2.3 as of 2026-12-28) still bundles an affected node-tar, so
+# prefer pnpm or yarn for untrusted packages.
+# `corepack enable` adds pnpm and yarn.
 contents:
   packages:
     - busybox
@@ -7,8 +14,8 @@ contents:
     - git
     - composer
     - php-{{version}}-phar
-    - nodejs-24
-    - npm
+    - nodejs-26
+    - corepack
 
 # Build stages typically need to write anywhere.
 accounts:
@@ -17,6 +24,21 @@ accounts:
 entrypoint:
   command: /bin/sh -l
 
+environment:
+  # Do not wait for a confirmation nobody can give in a build.
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+
+paths:
+  # apko applies the permissions to the link's target; without them it is 0.
+  - path: /usr/bin/npm
+    type: symlink
+    source: /usr/share/node_modules/corepack/dist/npm.js
+    permissions: 0o755
+  - path: /usr/bin/npx
+    type: symlink
+    source: /usr/share/node_modules/corepack/dist/npx.js
+    permissions: 0o755
+
 annotations:
   org.opencontainers.image.title: php-apache-dev
-  org.opencontainers.image.description: Build-stage variant of php-apache with shell, composer, git and Node.js 24
+  org.opencontainers.image.description: Build-stage variant of php-apache with shell, composer, git, Node.js 26 and corepack
